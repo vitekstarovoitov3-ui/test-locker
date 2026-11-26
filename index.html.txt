@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🔒 СИСТЕМА ЗАБЛОКИРОВАНА</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  body {
+    background: #000;
+    color: #ff0044;
+    font-family: 'Courier New', monospace;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    overflow: hidden;
+  }
+  .skull { font-size: 70px; animation: pulse 0.5s infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.15); opacity: 0.6; }
+  }
+  h1 { font-size: 20px; margin: 15px 0; text-shadow: 0 0 10px #ff0044; }
+  .timer {
+    font-size: 70px;
+    font-weight: bold;
+    color: #00ff88;
+    text-shadow: 0 0 20px #00ff88;
+    margin: 5px 0;
+    font-family: 'Courier New', monospace;
+  }
+  .msg { font-size: 14px; color: #aaa; margin-bottom: 20px; }
+  
+  /* Стили для поля пароля */
+  .password-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 80%;
+    max-width: 300px;
+  }
+  input[type="password"] {
+    width: 100%;
+    padding: 12px;
+    background: #111;
+    border: 2px solid #ff0044;
+    color: #fff;
+    font-size: 18px;
+    text-align: center;
+    border-radius: 8px;
+    outline: none;
+    font-family: 'Courier New', monospace;
+  }
+  input[type="password"]:focus { border-color: #00ff88; box-shadow: 0 0 10px #00ff88; }
+  
+  button {
+    padding: 12px 30px;
+    background: #ff0044;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    text-transform: uppercase;
+    width: 100%;
+    font-family: 'Courier New', monospace;
+    transition: 0.2s;
+  }
+  button:active { transform: scale(0.95); background: #cc0033; }
+
+  .error-msg {
+    color: #ff0044;
+    font-size: 14px;
+    font-weight: bold;
+    height: 20px;
+    margin-top: 5px;
+    animation: flash 0.3s;
+  }
+  @keyframes flash {
+    0% { opacity: 0; transform: translateX(-5px); }
+    50% { opacity: 1; transform: translateX(5px); }
+    100% { opacity: 0; transform: translateX(0); }
+  }
+
+  /* Скрываем клавиатуру после ввода */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+  <div class="skull" id="icon">💀</div>
+  <h1 id="title">СИСТЕМА ЗАБЛОКИРОВАНА</h1>
+  <div class="timer" id="timer">50</div>
+  <div class="msg" id="msg">Введите пароль администратора<br>для разблокировки</div>
+
+  <div class="password-box" id="passBox">
+    <input type="password" id="passInput" placeholder="****" autocomplete="off">
+    <button id="submitBtn" onclick="checkPassword()">Войти</button>
+    <div class="error-msg" id="errorMsg"></div>
+  </div>
+
+<script>
+  let timeLeft = 50;
+  const total = 50;
+  let audioCtx = null;
+  let oscillator = null;
+  let gainNode = null;
+  let isAudioStarted = false;
+  let vibrateInterval = null;
+
+  const timerEl = document.getElementById('timer');
+  const titleEl = document.getElementById('title');
+  const msgEl = document.getElementById('msg');
+  const iconEl = document.getElementById('icon');
+  const passBox = document.getElementById('passBox');
+  const errorMsg = document.getElementById('errorMsg');
+  const passInput = document.getElementById('passInput');
+
+  // --- ИНИЦИАЛИЗАЦИЯ ЗВУКА И ВИБРАЦИИ ---
+  function initAudio() {
+    if (isAudioStarted) return;
+    try {
+      // Создаем аудио контекст (нужно для Web Audio API)
+      window.AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+      
+      // Создаем осциллятор (генератор звука)
+      oscillator = audioCtx.createOscillator();
+      gainNode = audioCtx.createGain();
+      
+      oscillator.type = 'sawtooth'; // Злой, резкий звук
+      oscillator.frequency.setValueAtTime(400, audioCtx.currentTime); // Частота 400 Гц
+      
+      // Делаем звук не очень громким, чтобы не оглушить
+      gainNode.gain.setValueAtTime(0.05, audioCtx.currentTime); 
+      
+      oscillator.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      oscillator.start();
+      
+      isAudioStarted = true;
+      startVibration();
+    } catch (e) {
+      console.log("Аудио/Вибрация не поддерживается:", e);
+    }
+  }
+
+  // --- ВИБРАЦИЯ ---
+  function startVibration() {
+    if (!navigator.vibrate) return;
+    vibrateInterval = setInterval(() => {
+      if (timeLeft > 0) {
+        navigator.vibrate([200, 100, 200]); // Вибрация: 200мс, пауза 100мс, 200мс
+      } else {
+        clearInterval(vibrateInterval);
+        navigator.vibrate(0);
+      }
+    }, 1000); // Повторять каждую секунду
+  }
+
+  // --- ОБРАБОТКА ПАРОЛЯ ---
+  function checkPassword() {
+    initAudio(); // Включаем звук и вибрацию при первом клике
+    errorMsg.textContent = "ДОСТУП ЗАПРЕЩЁН!";
+    passInput.value = "";
+    // Эффект тряски
+    passBox.style.animation = 'none';
+    passBox.offsetHeight; /* trigger reflow */
+    passBox.style.animation = 'flash 0.3s';
+  }
+
+  // Позволяем нажать Enter
+  passInput.addEventListener('keypress', function (e) {
+    if (e.key === 'Enter') checkPassword();
+  });
+
+  // --- ТАЙМЕР ---
+  const interval = setInterval(() => {
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    
+    // Меняем частоту звука, чтобы он нарастал (с 400 до 800 Гц)
+    if (isAudioStarted && oscillator) {
+      const freq = 400 + ((total - timeLeft) / total) * 400;
+      oscillator.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.1);
+    }
+
+    // Меняем цвет таймера в конце
+    if (timeLeft <= 10) timerEl.style.color = '#ff0044';
+
+    // Конец
+    if (timeLeft <= 0) {
+      clearInterval(interval);
+      clearInterval(vibrateInterval);
+      
+      // Останавливаем звук
+      if (isAudioStarted && oscillator) {
+        try {
+          oscillator.stop();
+          audioCtx.close();
+        } catch(e) {}
+      }
+      navigator.vibrate(0);
+
+      // Показываем "шутку"
+      document.body.style.background = '#0a0a0a';
+      iconEl.textContent = '✅';
+      iconEl.style.animation = 'none';
+      titleEl.textContent = 'РАЗБЛОКИРОВАНО';
+      titleEl.style.color = '#00ff88';
+      titleEl.style.textShadow = '0 0 10px #00ff88';
+      timerEl.textContent = '0';
+      timerEl.style.color = '#00ff88';
+      timerEl.style.textShadow = '0 0 20px #00ff88';
+      msgEl.innerHTML = 'Шутка! 😄<br>Ничего не заблокировано.<br>Можешь выдохнуть.';
+      
+      // Прячем ввод пароля
+      passBox.classList.add('hidden');
+    }
+  }, 1000);
+
+  // Запуск вибрации и звука при первом взаимодействии (клик/тап по экрану)
+  document.body.addEventListener('touchstart', initAudio, { once: true });
+  document.body.addEventListener('click', initAudio, { once: true });
+</script>
+</body>
+</html>
